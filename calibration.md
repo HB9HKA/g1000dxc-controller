@@ -3,7 +3,9 @@
 ## Overview
 
 Calibration maps the Arduino Nano's ADC raw values to azimuth degrees.
-The Nano reads the G-1000DXC's internal potentiometer via a 15KΩ/10KΩ voltage divider.
+The Nano reads the G-1000DXC's internal potentiometer via a direct connection
+to pin A7. The Yaesu potentiometer outputs 0–4.8V, which fits within the Nano's
+5V ADC reference range without any voltage divider.
 
 Three constants in `g1000dxc_rotator.ino` must reflect your physical installation:
 
@@ -119,7 +121,7 @@ The potentiometer may not be perfectly linear. This is normal for the G-1000DXC 
 the error is typically less than ±3° and acceptable for ham radio use.
 
 **RAW value drops suddenly to 0 before reaching 0° North:**  
-This is the potentiometer dead zone. Do not try to operate in this region.
+This is the potentiometer mechanical dead zone. Do not try to operate in this region.
 The firmware clamps azimuth to 0° minimum.
 
 **Rotator stops 1–2° before the target:**  

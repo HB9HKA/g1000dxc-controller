@@ -8,20 +8,15 @@ The system uses three components wired together:
 Yaesu G-1000DXC
   Mini-DIN port
        │
-       ├─ Pin 1 (CW)  ──────────────── Relay CW  ── ESP32 GPIO13
-       ├─ Pin 2 (CCW) ──────────────── Relay CCW ── ESP32 GPIO12
-       ├─ Pin 4 (position) ─┐
-       └─ Pin 5 (GND) ──────┼──────── Common GND
-                            │
-                     15KΩ/10KΩ divider
-                            │
-                         Nano A7
+       ├─ Pin 1 (CW)  ──────────────────── Relay CW  ── ESP32 GPIO13
+       ├─ Pin 2 (CCW) ──────────────────── Relay CCW ── ESP32 GPIO12
+       ├─ Pin 4 (position, 0–4.8V) ──────────────────── Nano A7 (direct)
+       └─ Pin 5 (GND) ──────────────────── Common GND
 
-Nano D10 (TX) ── 2.2KΩ ──┬── ESP32 GPIO16 (RX)
-                          │
-                        3.3KΩ
-                          │
-                         GND
+Nano D10 (TX, 5V) ── Level shifter HV1→LV1 ── ESP32 GPIO16 (RX, 3.3V)
+Nano D11 (RX, 5V) ── Level shifter HV2→LV2 ── ESP32 GPIO17 (TX, 3.3V)
+Nano 5V  ────────────────────────────────────── Level shifter HV
+ESP32 3.3V ──────────────────────────────────── Level shifter LV
 
 Power relay ── ESP32 GPIO14 ── controls Yaesu controller mains
 ```
@@ -30,35 +25,34 @@ Power relay ── ESP32 GPIO14 ── controls Yaesu controller mains
 
 ## Level Shifter: Nano TX → ESP32 RX
 
-The Nano outputs 5V logic on D10. The ESP32 GPIO16 is 3.3V tolerant maximum.
-A simple resistive voltage divider protects the ESP32:
+The Nano outputs 5V logic on D10/D11. The ESP32 GPIO pins are 3.3V tolerant maximum.
+A bidirectional logic level shifter module (BSS138-based, commonly available on AliExpress)
+handles the translation cleanly in both directions.
 
 ```
-Nano D10 (5V) ── 2.2KΩ ──┬── ESP32 GPIO16
-                          │
-                        3.3KΩ
-                          │
-                         GND
+Nano 5V  ──── HV (module high-voltage rail)
+ESP32 3.3V ── LV (module low-voltage rail)
+GND ────────── GND (both sides)
+
+Nano D10 (TX) ─── HV1    LV1 ─── ESP32 GPIO16 (RX)
+Nano D11 (RX) ─── HV2    LV2 ─── ESP32 GPIO17 (TX)
 ```
 
-Output voltage at ESP32 pin: 5V × 3.3/(2.2+3.3) = **3.0V** ✓
+These modules typically have pinout: `HV | HV1 | HV2 | GND` on the high side
+and `LV | LV1 | LV2 | GND` on the low side.
 
 ---
 
-## Position Sensor: Potentiometer Divider
+## Position Sensor: Direct Connection to Nano A7
 
 The G-1000DXC outputs 0–4.8V from its internal potentiometer on Mini-DIN pin 4.
-The Nano ADC accepts 0–5V maximum. A 15KΩ/10KΩ divider scales the signal:
+The Nano ADC reference voltage is 5V, so the input range 0–4.8V fits within the
+ADC range without any voltage divider.
 
 ```
-Mini-DIN Pin 4 (0–4.8V) ── 15KΩ ──┬── Nano A7
-                                   │
-                                  10KΩ
-                                   │
-                                  GND (Mini-DIN Pin 5)
+Mini-DIN Pin 4 (0–4.8V) ──────── Nano A7
+Mini-DIN Pin 5 (GND)    ──────── Nano GND
 ```
-
-Maximum voltage at Nano A7: 4.8V × 10/(15+10) = **1.92V**
 
 > **Note:** Due to the potentiometer's mechanical dead zone at the low end,
 > the ADC does not reach 0 at 0° North. Calibration corrects for this offset.

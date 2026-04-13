@@ -30,9 +30,7 @@ An ESP32-based remote controller for the Yaesu G-1000DXC antenna rotator, with G
 | ESP32 WROOM DevKit | Any 30-pin variant with 4MB flash |
 | Arduino Nano | ATmega328P, 5V version |
 | 3× relay module | 5V coil, active LOW (CW, CCW); active HIGH (power) — or adjust defines |
-| Resistor 2.2KΩ | Level shifter: Nano TX (5V) → ESP32 RX (3.3V) |
-| Resistor 3.3KΩ | Level shifter voltage divider to GND |
-| Voltage divider 15KΩ/10KΩ | Scales Yaesu pot output (~0–4.8V) to Nano ADC range (0–5V) |
+| Bidirectional logic level shifter | 4-channel module (HV/LV type, e.g. BSS138-based); used for Nano TX → ESP32 RX |
 | Jumper wires | |
 | 5V power supply | For ESP32 + Nano; separate from Yaesu supply |
 
@@ -53,9 +51,9 @@ See [`hardware/wiring.md`](hardware/wiring.md) for the full wiring diagram and c
 
 | Nano Pin | Function |
 |---|---|
-| A7 | Potentiometer input (via 15K/10K divider) |
-| D10 | SoftwareSerial TX → ESP32 GPIO16 |
-| D11 | SoftwareSerial RX ← ESP32 GPIO17 (reserved) |
+| A7 | Position input — direct from Mini-DIN pin 4 (no divider needed: Yaesu max ~4.8V, Nano ADC ref 5V) |
+| D10 | SoftwareSerial TX → level shifter HV1 → ESP32 GPIO16 |
+| D11 | SoftwareSerial RX ← level shifter HV2 ← ESP32 GPIO17 (reserved) |
 
 ---
 
